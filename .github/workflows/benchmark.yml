@@ -27,7 +27,7 @@ jobs:
           cp -R generations "$repo/"
           export TASKFORGE_WORKSPACE="$repo"
           taskforge all --backend replay --rebaseline
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: replay-${{ github.sha }}
