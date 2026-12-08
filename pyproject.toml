@@ -20,7 +20,7 @@ Issues = "https://github.com/brajesh31-dev/taskforge-ai/issues"
 
 [project.optional-dependencies]
 harbor = ["harbor==0.25.*"]
-anthropic = ["anthropic>=0.49,<1"]
+anthropic = ["anthropic>=0.49,<3"]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1,<2", "twine>=6,<7", "pip-audit>=2,<3"]
 
 [project.scripts]
