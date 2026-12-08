@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m factory.site_builder && git diff --exit-code -- docs/index.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: docs
