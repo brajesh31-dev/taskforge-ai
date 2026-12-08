@@ -1,0 +1,34 @@
+name: Release artifacts
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest && python -m build && python -m twine check --strict dist/*
+      - name: Verify installed wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/installcheck"
+          "$RUNNER_TEMP/installcheck/bin/python" -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          installcheck/bin/taskforge --version
+          installcheck/bin/python -m factory --help
+      - run: cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error

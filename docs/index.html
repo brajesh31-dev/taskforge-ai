@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskForge AI | Coding task generation and evaluation</title>
+<meta name="description" content="Generate and evaluate reproducible coding tasks with Python, Docker, Harbor, and mutation testing.">
+<meta property="og:title" content="TaskForge AI">
+<meta property="og:description" content="Generate and evaluate reproducible coding tasks with Python, Docker, Harbor, and mutation testing.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://brajesh31-dev.github.io/taskforge-ai/">
+<meta property="og:image" content="https://brajesh31-dev.github.io/taskforge-ai/assets/social.png">
+<meta property="og:image:alt" content="TaskForge AI — Generate. Validate. Benchmark. Automate.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://brajesh31-dev.github.io/taskforge-ai/">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "TaskForge AI", "alternateName": "TaskForgeAI", "description": "Generate and evaluate reproducible coding tasks with Python, Docker, Harbor, and mutation testing.", "codeRepository": "https://github.com/brajesh31-dev/taskforge-ai", "url": "https://brajesh31-dev.github.io/taskforge-ai/", "programmingLanguage": "Python", "version": "1.0.0rc1", "maintainer": {"@type": "Person", "name": "Brajesh Kumar", "url": "https://brajesh31.com"}}</script>
+<script defer src="assets/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Primary">
+<a href="#top"><img alt="" src="assets/logo.svg" width="32" height="32">TaskForge AI</a>
+<a href="#architecture">Architecture</a><a href="#docs">Docs</a><a href="#tasks">Tasks</a>
+<a href="#benchmark">Benchmark</a><a href="https://github.com/brajesh31-dev/taskforge-ai">GitHub</a>
+<button id="theme" aria-pressed="false" hidden>Dark theme</button>
+</nav>
+<main id="main" tabindex="-1">
+<header id="top">
+<h1 class="sr">TaskForge AI</h1>
+<div class="hero" role="img" aria-label="TaskForge AI. Generate. Validate. Benchmark. Automate."></div>
+<p class="lede">Generate and evaluate reproducible coding tasks with Python, Docker, Harbor, and mutation testing.</p>
+</header>
+<section aria-labelledby="features"><h2 id="features">Features</h2><div class="grid">
+<article class="panel"><h3>Source-grounded tasks</h3><p>Index Click's public API, classes, methods, and extension points at a fixed revision.</p></article>
+<article class="panel"><h3>Cached replay</h3><p>Reuse five stored drafts, including their tests and reference patches, without a model request.</p></article>
+<article class="panel"><h3>Behavioral checks</h3><p>Compare NOP and oracle runs, verify regression coverage, and measure mutation kills and source overlap.</p></article>
+</div></section>
+<section id="architecture"><h2>Pipeline architecture</h2><div class="stack">
+<details open><summary>Analyze → Plan</summary><p>Parse Click with Python's AST and resolve anchors for the five behavior categories.</p></details>
+<details><summary>Generate → Package</summary><p>Replay a cached draft or request a draft from a provider. Build the Harbor environment and use the baseline and solved runs to identify F2P tests.</p></details>
+<details><summary>Validate → Benchmark</summary><p>Evaluate regression tests, NOP and oracle rewards, mutations, lint and novelty. Check cross-task diversity, then run Harbor NOP and oracle.</p></details>
+</div></section>
+<section id="docs"><h2>Installation and CLI</h2>
+<p>Use Python 3.11+ for the core CLI. The full benchmark requires Python 3.12+, Git and a running Linux-container Docker engine.</p>
+<pre tabindex="0"><code id="install-code">git clone https://github.com/brajesh31-dev/taskforge-ai.git
+cd taskforge-ai
+python -m pip install -e '.[harbor]'
+taskforge all --backend replay</code></pre>
+<button id="copy-install" hidden>Copy commands</button> <span id="copy-status" role="status"></span>
+<p>Read the <a href="https://github.com/brajesh31-dev/taskforge-ai/blob/main/docs/reference.md">CLI and developer guide</a> for command options, configuration, security, and troubleshooting.</p>
+</section>
+<section id="tasks"><h2>Task explorer</h2>
+<label hidden>Filter by task or category <input id="task-search" type="search"></label>
+<p id="task-count" role="status"></p><div class="stack"><details data-task="group-command-aliases command dispatch"><summary>group-command-aliases · command dispatch</summary><pre tabindex="0"># Command aliases for groups
+
+Add alias support to click so a command can be invoked under alternative names.
+
+## API
+
+- `click.Command.__init__` gets a new keyword argument `aliases` (default `None`). It is stored as the public attribute `Command.aliases`, which is always a `tuple` of `str`, in the order given. `None` becomes `()`. Any iterable of strings is accepted. A single `str` is treated as a one-element sequence (`aliases=&quot;ls&quot;` gives `(&quot;ls&quot;,)`). Subclasses such as `Group` inherit it.
+- `@click.command(...)`, `@click.group(...)`, `@group.command(...)` and `@group.group(...)` forward `aliases` like any other keyword argument.
+
+```python
+@click.group()
+def cli(): ...
+
+@cli.command(&quot;list&quot;, aliases=[&quot;ls&quot;, &quot;l&quot;])
+def list_cmd():
+    click.echo(&quot;listing&quot;)
+```
+
+`cli ls`, `cli l` and `cli list` all run the command.
+
+## Lookup and resolution
+
+- `Group.get_command(ctx, name)` returns the command registered under `name`; if none is registered under that name, it returns the command that lists `name` in its `aliases`; otherwise `None`. A registered command name always wins over an alias.
+- `Group.resolve_command` returns the canonical name as the first element of its result: the name under which the command is registered in `Group.commands` (the key), not the alias that was typed. Consequently `ctx.invoked_subcommand`, the sub-context&#x27;s `info_name` and its `command_path` use the canonical name. If the command is not found, behaviour is unchanged.
+- `Group.list_commands` is unchanged: aliases are not listed (so shell completion is unaffected). `to_info_dict()` output is unchanged.
+- In chain mode (`chain=True`) every token is resolved independently, so aliases and names can be mixed freely.
+
+## Help
+
+In a group&#x27;s &quot;Commands&quot; section, a command with aliases is shown as `name (alias1, alias2)`, with the aliases in the order given, e.g. `list (ls, l)`. Aliases equal to the command&#x27;s registered name are omitted from that label. Commands without aliases are rendered as before. Hidden commands remain hidden, with or without aliases. Help text, ordering and alignment rules are otherwise unchanged (the label is simply longer, and alignment/width is computed from the longer label).
+
+Example:
+
+```
+Commands:
+  list (ls, l)  List things.
+  show          Show a thing.
+```
+
+## Collisions
+
+`Group.add_command(cmd, name=None)` raises `ValueError` if the name it registers `cmd` under, or any of `cmd.aliases`, is already used, as the registered name or as an alias, by a *different* registered command (a different key in `Group.commands`). The following are not conflicts: an alias equal to the name being registered, and duplicates within one command&#x27;s own aliases.
+
+The message is exactly:
+
+```
+Command {new_name!r} conflicts with command {existing_name!r}: {token!r} is already in use.
+```
+
+`new_name` is the name being registered, `existing_name` is the registered name (key) of the other command, and `token` is the colliding string. The new command&#x27;s name is checked first, then its aliases in order; the first collision is reported. When an error is raised the group is left unchanged.
+
+Registering again under a name that already exists (`add_command(other_cmd, &quot;list&quot;)` when `&quot;list&quot;` exists) still just overwrites the entry, as before; the replaced command&#x27;s aliases stop working. The conflict check ignores the entry being replaced.
+
+`@group.command(...)` and `@group.group(...)` register through `add_command`, so they perform the same check.
+
+Aliases on `CommandCollection` sources need no special handling beyond calling each source&#x27;s `get_command`.
+</pre><a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/tasks/group-command-aliases">Task package</a> · <a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/reports/group-command-aliases">Archived evidence</a></details><details data-task="option-conflicts-with param interaction"><summary>option-conflicts-with · param interaction</summary><pre tabindex="0"># Mutually exclusive options: `conflicts_with`
+
+Add support for declaring that options cannot be used together.
+
+## API
+
+`click.Option.__init__` (and therefore `@click.option(...)`) accepts a new keyword argument `conflicts_with=None`. It takes either a single parameter name (`str`) or an iterable of parameter names. It is stored as the public attribute `Option.conflicts_with`, which is always a `tuple` of `str` in the order given: `None` becomes `()`, and a single `str` becomes a one-element tuple.
+
+Names are *parameter names* (as in `Parameter.name` / `ctx.params`, e.g. `&quot;yaml&quot;`), not option flags like `&quot;--yaml&quot;`.
+
+`to_info_dict()` and the help output must not change.
+
+## Behaviour
+
+A parameter counts as &quot;explicitly given&quot; if `ctx.get_parameter_source(name)` is `ParameterSource.COMMANDLINE` or `ParameterSource.ENVIRONMENT`. Values from defaults, `default_map` or prompts do not count.
+
+The check is done in `Command.parse_args` (so it applies to groups and subcommands too), after all parameters have been processed. It is skipped entirely when `ctx.resilient_parsing` is true, including the unknown-name validation below. Errors raised earlier (e.g. a missing required option) take precedence.
+
+Iterate over `self.get_params(ctx)` in declaration order. For each `Option` with a non-empty `conflicts_with`:
+
+1. Validate every name in its `conflicts_with` against the names of the command&#x27;s parameters. The first unknown name raises `ValueError(f&quot;Option {param.name!r} lists unknown parameter {name!r} in conflicts_with.&quot;)`. This happens even if the option was not given. A name equal to the option&#x27;s own name is ignored.
+2. If the option itself is explicitly given, then for each remaining name, in tuple order: if that parameter is also explicitly given, raise `click.UsageError` (exit code 2, shown as the usual `Error: ...` with usage) with the message `&quot;{a} cannot be used together with {b}.&quot;`, where `a` is the declaring option&#x27;s `get_error_hint(ctx)` and `b` is the named parameter&#x27;s `get_error_hint(ctx)`. The first conflict found stops the check.
+
+Declaring `conflicts_with` on only one of two options is enough; declaring it on both is fine (the one declared first is reported as `a`). With no conflict, behaviour is unchanged.
+
+## Example
+
+```python
+@click.command()
+@click.option(&quot;--json&quot;, &quot;json_&quot;, is_flag=True, conflicts_with=&quot;yaml&quot;)
+@click.option(&quot;--yaml&quot;, is_flag=True)
+def cli(json_, yaml): ...
+```
+
+`cli --json --yaml` exits with code 2 and prints `Error: &#x27;--json&#x27; cannot be used together with &#x27;--yaml&#x27;.` (`&quot;yaml&quot;` is the parameter name of `--yaml`). `cli --json` and `cli --yaml` work normally.
+</pre><a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/tasks/option-conflicts-with">Task package</a> · <a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/reports/option-conflicts-with">Archived evidence</a></details><details data-task="choice-allow-prefix type behaviour change"><summary>choice-allow-prefix · type behaviour change</summary><pre tabindex="0"># `click.Choice`: optional unique-prefix matching
+
+Add a keyword argument `allow_prefix` (bool, default `False`) to `click.Choice`:
+`Choice(choices, case_sensitive=True, allow_prefix=False)`. It is stored as the public
+attribute `Choice.allow_prefix`. With the default, behaviour is unchanged. `to_info_dict()`
+must not change (no new keys).
+
+When `allow_prefix=True`, `Choice.convert` works on *normalized* values (the same
+normalization as the existing exact match: `token_normalize_func`, casefolding when
+`case_sensitive=False`, enum member names for enum choices):
+
+1. If the normalized input equals a normalized choice, that choice is returned, even if the
+   input is also a prefix of other choices (`&quot;start&quot;` with choices `start`, `starting` gives `start`).
+2. Otherwise, if the normalized input is non-empty and is a prefix (`str.startswith`) of exactly
+   one normalized choice, that choice&#x27;s original value (the object passed in `choices`, e.g. the
+   enum member) is returned.
+3. If it is a prefix of two or more normalized choices, conversion fails (a normal usage error)
+   with the message `{value!r} is ambiguous, could be: {candidates}.` where `value` is the
+   original input as given and `candidates` are the matching normalized choices, each `repr()`ed,
+   joined with `&quot;, &quot;`, in the order of `choices`.
+   Example: `&#x27;st&#x27; is ambiguous, could be: &#x27;stage&#x27;, &#x27;start&#x27;.`
+4. If it is a prefix of no choice, or the input is the empty string (never a prefix match), the
+   existing &quot;is not one of ...&quot; error is raised unchanged.
+
+With `case_sensitive=False`, comparison is casefolded on both sides; with `case_sensitive=True`,
+prefix matching is case sensitive.
+
+`shell_complete`, `get_metavar`, `get_missing_message` and `get_invalid_choice_message` are unchanged.
+
+Example:
+
+```python
+@click.command()
+@click.argument(&quot;action&quot;, type=click.Choice([&quot;start&quot;, &quot;stop&quot;, &quot;stage&quot;], allow_prefix=True))
+def cli(action):
+    click.echo(action)
+```
+
+`cli sto` prints `stop`; `cli st` fails with `Error: Invalid value for &#x27;ACTION&#x27;: &#x27;st&#x27; is ambiguous, could be: &#x27;start&#x27;, &#x27;stop&#x27;, &#x27;stage&#x27;.`
+</pre><a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/tasks/choice-allow-prefix">Task package</a> · <a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/reports/choice-allow-prefix">Archived evidence</a></details><details data-task="duration-param-type new param type"><summary>duration-param-type · new param type</summary><pre tabindex="0"># Add a `click.Duration` parameter type
+
+Add a new parameter type `click.Duration(min=None, max=None)` that converts command-line text into `datetime.timedelta` objects. Define the class `Duration` (a `ParamType`) in `click/types.py` and export it as `click.Duration` from `click/__init__.py`.
+
+## API
+
+- `Duration.name == &quot;duration&quot;`, so an option&#x27;s metavar in help output is `DURATION`.
+- `__init__(self, min=None, max=None)` stores `self.min` and `self.max`; each is a `datetime.timedelta` or `None`.
+- It works anywhere a type works. A string default is converted like any other value.
+- `to_info_dict()` is the inherited default (nothing extra). Do not change any other type or `convert_type`.
+
+```python
+@click.command()
+@click.option(&quot;--timeout&quot;, type=click.Duration(), default=&quot;30s&quot;)
+def cli(timeout):
+    click.echo(repr(timeout))
+# (no args)            -&gt; datetime.timedelta(seconds=30)
+# --timeout &quot;1h 30m&quot;   -&gt; datetime.timedelta(seconds=5400)
+```
+
+## Conversion
+
+`convert(value, param, ctx)`:
+
+- A `datetime.timedelta` instance is used as is (and returned unchanged), but the bounds below still apply to it.
+- Otherwise the value is converted with `str(value)` and stripped of surrounding whitespace, then parsed case-insensitively:
+  - A string made only of a non-negative decimal number (`\d+` or `\d+\.\d+`) is a number of **seconds**: `&quot;90&quot;` is 90 s, `&quot;1.5&quot;` is 1.5 s, `&quot;0&quot;` is zero.
+  - Otherwise it must be one or more `&lt;number&gt;&lt;unit&gt;` components, where `&lt;number&gt;` is as above. Optional whitespace is allowed between number and unit and between components: `&quot;1h30m&quot;`, `&quot;1h 30m&quot;`, `&quot;1 h 30 m&quot;`, `&quot;1.5h&quot;`, `&quot;2W&quot;`.
+  - Units: `w` weeks, `d` days, `h` hours, `m` minutes, `s` seconds, `ms` milliseconds (`&quot;5ms&quot;` is 5 milliseconds, not minutes).
+  - Components may appear in any order, but each unit may occur at most once (`&quot;1h 2h&quot;` is invalid). The result is the sum of all components, each computed as `datetime.timedelta(&lt;unit keyword&gt;=float(number))`.
+- Everything else is invalid: empty or whitespace-only strings, negative numbers or any sign (`&quot;-5s&quot;`), a bare number mixed with units (`&quot;1h30&quot;`), unknown units (`&quot;5x&quot;`), a missing number (`&quot;h&quot;`), leading or trailing dots (`&quot;.5h&quot;`, `&quot;1.h&quot;`), commas, and so on.
+
+## Errors
+
+Failures use `self.fail(...)`, so they are the usual `BadParameter` errors (on the command line: exit code 2 and `Invalid value for &#x27;--timeout&#x27;: ...`).
+
+- Invalid input: `&quot;{value!r} is not a valid duration.&quot;`
+- Bounds are inclusive and are checked after parsing, `min` first:
+  - `&quot;{value!r} is shorter than the minimum duration {min}.&quot;` if the result is less than `min`
+  - `&quot;{value!r} is longer than the maximum duration {max}.&quot;` if the result is greater than `max`
+
+  `{min}` / `{max}` is `str()` of the bound timedelta (for example `0:01:00` or `1 day, 0:00:00`). `{value!r}` is the repr of the original input value, not the parsed result. A value equal to a bound is accepted.
+
+For example, `click.Duration(max=timedelta(days=1)).convert(&quot;1d 1s&quot;, None, None)` fails with `&#x27;1d 1s&#x27; is longer than the maximum duration 1 day, 0:00:00.`
+
+Existing behaviour of all other types must stay unchanged, and no warnings may be emitted.
+</pre><a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/tasks/duration-param-type">Task package</a> · <a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/reports/duration-param-type">Archived evidence</a></details><details data-task="option-help-groups help rendering"><summary>option-help-groups · help rendering</summary><pre tabindex="0"># Grouped option sections in `--help`
+
+Add support for splitting a command&#x27;s options into named sections in the generated help page.
+
+## API
+
+`click.Option.__init__` gets a new keyword argument `help_group` (default `None`, type `str | None`). The value is stored as the public attribute `Option.help_group`. `@click.option(..., help_group=&quot;Network&quot;)` forwards it like any other option keyword. `Argument` is unchanged.
+
+## Behaviour (help rendering in `Command.format_options`)
+
+- An option whose `help_group` is `None` or `&quot;&quot;` is *ungrouped*. Ungrouped options are rendered in the existing &quot;Options&quot; section exactly as before (this includes the automatic `--help` option, which is always ungrouped). As before, the &quot;Options&quot; section is omitted when there are no ungrouped options with a help record.
+- Every distinct non-empty `help_group` string gets its own section whose title is exactly the group name (verbatim: no title-casing, no trailing colon is added beyond the usual `Title:` heading format). Group names are compared exactly (case-sensitive: `&quot;net&quot;` and `&quot;Net&quot;` are different groups).
+- A group section is rendered like the &quot;Options&quot; section (a section titled with the group name containing the definition list of its options), and each section aligns its own columns independently.
+- Group sections appear after the &quot;Options&quot; section, ordered by the first appearance of the group among the command&#x27;s parameters in declaration order (`get_params` order). Options inside a group keep their declaration order.
+- Hidden options (`hidden=True`) are excluded everywhere. A group whose options are all hidden is not shown at all (no empty section).
+- For a `Group`, all option sections (including group sections) come before the &quot;Commands&quot; section. Usage, help text, &quot;Positional arguments&quot; and the epilog are unchanged.
+- Nothing else changes: parsing, `to_info_dict()` (no new keys), shell completion, and the output of options without `help_group` are exactly as before.
+
+## Example
+
+```python
+@click.command()
+@click.option(&quot;--name&quot;, help=&quot;Your name.&quot;)
+@click.option(&quot;--host&quot;, help_group=&quot;Network&quot;, help=&quot;Host.&quot;)
+@click.option(&quot;--port&quot;, help_group=&quot;Network&quot;, help=&quot;Port.&quot;)
+def cli(name, host, port): ...
+```
+
+`cli --help` prints:
+
+```
+Usage: cli [OPTIONS]
+
+Options:
+  --name TEXT  Your name.
+  --help       Show this message and exit.
+
+Network:
+  --host TEXT  Host.
+  --port TEXT  Port.
+```
+</pre><a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/tasks/option-help-groups">Task package</a> · <a href="https://github.com/brajesh31-dev/taskforge-ai/tree/main/reports/option-help-groups">Archived evidence</a></details></div></section>
+<section id="benchmark"><h2>Benchmark dashboard</h2>
+<p>This static dashboard loads results at build time from the archived benchmark reports. GitHub Pages serves this page as HTML and does not execute Python, Docker, Harbor, or models.</p>
+<div class="table" tabindex="0" role="region" aria-label="Archived benchmark results">
+<table><caption>Archived five-task run · maximum Jaccard 0.4 / 0.5</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">F2P</th><th scope="col">Native NOP / oracle</th><th scope="col">Harbor NOP / oracle</th><th scope="col">Mutation kills</th><th scope="col">Lint</th></tr></thead>
+<tbody><tr><th scope="row">group-command-aliases</th><td>10</td><td>0.0 / 1.0</td><td>0.0 / 1.0</td><td>23/25 (92%)<meter aria-label="Mutation kill rate for group-command-aliases" value="23" max="25"></meter></td><td>Clean</td></tr><tr><th scope="row">option-conflicts-with</th><td>10</td><td>0.0 / 1.0</td><td>0.0 / 1.0</td><td>19/20 (95%)<meter aria-label="Mutation kill rate for option-conflicts-with" value="19" max="20"></meter></td><td>Clean</td></tr><tr><th scope="row">choice-allow-prefix</th><td>10</td><td>0.0 / 1.0</td><td>0.0 / 1.0</td><td>15/16 (94%)<meter aria-label="Mutation kill rate for choice-allow-prefix" value="15" max="16"></meter></td><td>Clean</td></tr><tr><th scope="row">duration-param-type</th><td>26</td><td>0.0 / 1.0</td><td>0.0 / 1.0</td><td>32/33 (97%)<meter aria-label="Mutation kill rate for duration-param-type" value="32" max="33"></meter></td><td>Clean</td></tr><tr><th scope="row">option-help-groups</th><td>10</td><td>0.0 / 1.0</td><td>0.0 / 1.0</td><td>7/7 (100%)<meter aria-label="Mutation kill rate for option-help-groups" value="7" max="7"></meter></td><td>Clean</td></tr></tbody></table></div>
+<div class="grid"><article class="panel"><h3>Validation</h3><p>NOP must earn 0.0 and the reference patch must earn 1.0. Missing or unexpected regression outcomes reduce the reward to zero.</p></article>
+<article class="panel"><h3>Mutation analysis</h3><p>Deterministically sample changes to the solved AST. The target is at least 80% kills.</p></article></div></section>
+<section id="releases"><h2>Releases</h2><p>Build version 1.0.0rc1. <a href="https://github.com/brajesh31-dev/taskforge-ai/releases">Release notes and downloads</a>.</p></section>
+</main>
+<footer><p>TaskForge AI · Maintained by Brajesh Kumar.</p>
+<a href="https://github.com/brajesh31-dev/taskforge-ai/blob/main/LICENSE">License</a> · <a href="https://github.com/brajesh31-dev/taskforge-ai/blob/main/SECURITY.md">Security</a></footer>
+</body>
+</html>

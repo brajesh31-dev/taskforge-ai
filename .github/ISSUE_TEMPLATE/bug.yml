@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible TaskForge AI failure
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and revision
+      description: Include Python, OS, and Docker or Harbor versions if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected behavior, and sanitized output
+    validations:
+      required: true

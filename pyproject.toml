@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=84.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taskforge-ai"
+dynamic = ["version"]
+description = "Reproducible coding-task generation and evaluation for Click and Harbor"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-Click.txt"]
+maintainers = [{name = "Brajesh Kumar", email = "brajesh31.work@gmail.com"}]
+keywords = ["coding benchmarks", "mutation testing", "developer tools", "Harbor", "task generation"]
+
+[project.urls]
+Repository = "https://github.com/brajesh31-dev/taskforge-ai"
+Documentation = "https://brajesh31-dev.github.io/taskforge-ai/"
+Issues = "https://github.com/brajesh31-dev/taskforge-ai/issues"
+
+[project.optional-dependencies]
+harbor = ["harbor==0.25.*"]
+anthropic = ["anthropic>=0.49,<1"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1,<2", "twine>=6,<7", "pip-audit>=2,<3"]
+
+[project.scripts]
+taskforge = "factory.cli:entrypoint"
+
+[tool.setuptools.dynamic]
+version = {attr = "factory.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["factory"]
+namespaces = false
+
+[tool.setuptools.package-data]
+factory = ["assets/*", "prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+exclude = ["generations", "reports", "tasks", ".work"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

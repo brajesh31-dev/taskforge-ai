@@ -1,0 +1,11 @@
+.work/
+.venv/
+__pycache__/
+*.pyc
+reports/*/mutation/mutants/*.py
+tasks/_faulty/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
